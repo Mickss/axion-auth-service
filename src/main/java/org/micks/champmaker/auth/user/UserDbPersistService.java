@@ -20,12 +20,12 @@ public class UserDbPersistService implements UserPersistApi {
     @Override
     public void storeUser(String email, String encryptedPassword) {
         log.info("Creating new user: {}", email);
-        try (Connection connection = discGolfDbConnection.connect()) {
-            PreparedStatement statement = connection.prepareStatement("insert into users values(UUID(),?,?,NULL, 'PLAYER')");
+        try (Connection connection = discGolfDbConnection.connect();
+             PreparedStatement statement = connection.prepareStatement(
+                     "INSERT INTO users (user_id, email, password_hash, role) VALUES (UUID(), ?, ?, 'PLAYER')")) {
             statement.setString(1, email);
             statement.setString(2, encryptedPassword);
-            statement.execute();
-            statement.close();
+            statement.executeUpdate();
         } catch (SQLException e) {
             throw new RuntimeException("Error while saving user to database", e);
         }

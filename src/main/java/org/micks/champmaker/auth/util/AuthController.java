@@ -6,6 +6,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.micks.champmaker.auth.exceptions.UserLoginFailedException;
 import org.micks.champmaker.auth.jwt.ValidateTokenRequest;
 import org.micks.champmaker.auth.user.CreateUserRequest;
+import org.micks.champmaker.auth.user.GoogleLoginRequest;
 import org.micks.champmaker.auth.user.LoginRequest;
 import org.micks.champmaker.auth.user.PasswordResetConfirmRequest;
 import org.micks.champmaker.auth.user.PasswordResetRequest;
@@ -38,15 +39,29 @@ public class AuthController {
         log.info("Received login request for user: {}", loginRequest.getEmail());
 
         String token = authService.loginUser(loginRequest);
+        addJwtCookie(response, token);
 
+        log.info("User authenticated: {}", loginRequest.getEmail());
+    }
+
+    @PostMapping(value = "/google", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public void loginWithGoogle(@RequestBody GoogleLoginRequest googleLoginRequest, HttpServletResponse response)
+            throws UserLoginFailedException {
+        log.info("Received Google login request");
+
+        String token = authService.loginWithGoogle(googleLoginRequest != null ? googleLoginRequest.getIdToken() : null);
+        addJwtCookie(response, token);
+
+        log.info("User authenticated via Google");
+    }
+
+    private void addJwtCookie(HttpServletResponse response, String token) {
         Cookie jwtCookie = new Cookie("token", token);
         jwtCookie.setHttpOnly(true);
         jwtCookie.setSecure(true);
         jwtCookie.setPath("/");
         jwtCookie.setMaxAge(60 * 60 * 24);
         response.addCookie(jwtCookie);
-
-        log.info("User authenticated: {}", loginRequest.getEmail());
     }
 
     @PostMapping(value = "/logout")
